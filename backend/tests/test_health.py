@@ -350,17 +350,19 @@ async def test_reproduction_run_with_memory_limit():
         assert isinstance(data["exit_code"], int)
 
 @pytest.mark.asyncio
-async def test_issue_analysis_with_llm_mock():
+async def test_issue_analysis_with_llm_mock(monkeypatch):
     """Test LLM advisory analysis with mock provider.
     
     Verifies the endpoint returns a proper response when using the
     mock LLM provider (no API key required). The response includes
     the advisory disclaimer.
     """
+    # Configure mock provider for testing without API credentials
+    monkeypatch.setattr("app.core.config.settings.LLM_PROVIDER", "mock")
+    monkeypatch.setattr("app.core.config.settings.LLM_API_KEY", "")
+    monkeypatch.setattr("app.core.config.settings.LLM_MODEL", "")
+    monkeypatch.setattr("app.core.config.settings.LLM_BASE_URL", "")
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        # Set mock provider by configuring settings
-        # The mock provider is used when LLM_PROVIDER=mock
-        # We test that the endpoint is reachable and returns correct structure
         response = await client.post(
             "/api/v1/issues/analyze-with-llm",
             json={
@@ -372,8 +374,12 @@ async def test_issue_analysis_with_llm_mock():
                 "os": "Linux",
             },
         )
-        # With mock provider and no API key, should get 503 telling user to configure
-        assert response.status_code == 503
+        # Mock provider should work without API key, returning advisory analysis
+        assert response.status_code == 200
         data = response.json()
-        assert "LLM advisory analysis not available" in data["detail"]
+        assert "advisory_text" in data
+        assert "disclaimer" in data
+        assert "model_used" in data
+        assert "provider" in data
+        assert "ADVISORY ONLY" in data["disclaimer"]
 
