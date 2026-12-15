@@ -56,6 +56,7 @@ class IssueLLMAnalysisRequest(BaseModel):
 
 
 class IssueLLMAnalysisResponse(BaseModel):
+    model_config = {"protected_namespaces": ()}
     """Response with LLM advisory analysis."""
     advisory_text: str
     disclaimer: str
