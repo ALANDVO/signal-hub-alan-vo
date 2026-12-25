@@ -2,7 +2,7 @@
 
 import json
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from enum import Enum
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,7 +39,7 @@ class IssueAnalysisResponse(BaseModel):
     """Response with classified issue type and hints."""
     id: Optional[int] = None
     issue_type: IssueType
-    confidence: float
+    confidence: float = Field(ge=0, le=1)
     reproduction_hints: List[str]
     related_issues: List[int]
 
@@ -50,7 +50,7 @@ class IssueLLMAnalysisRequest(BaseModel):
     title: str
     body: str
     issue_type: str
-    confidence: float
+    confidence: float = Field(ge=0, le=1)
     php_version: Optional[str] = None
     os: Optional[str] = None
 
