@@ -2,7 +2,7 @@
 
 import json
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional
 from enum import Enum
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,10 +49,20 @@ class IssueLLMAnalysisRequest(BaseModel):
     """Request for LLM advisory analysis of a PHP issue."""
     title: str
     body: str
-    issue_type: str
+    issue_type: str = "unknown"
     confidence: float = Field(ge=0, le=1)
     php_version: Optional[str] = None
     os: Optional[str] = None
+
+    @field_validator("issue_type")
+    def validate_issue_type(cls, value):
+        """Validate issue_type is a known type, default to unknown."""
+        if value is None:
+            return "unknown"
+        normalized = value.strip().lower()
+        valid = {m.value for m in IssueType}
+        return normalized if normalized in valid else "unknown"
+
 
 
 class IssueLLMAnalysisResponse(BaseModel):
